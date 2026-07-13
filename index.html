@@ -132,6 +132,8 @@
    </div>
    <div class="card canva-card">
     <div class="section-title" data-template-id="section-mercancia" style="color: rgb(82, 102, 125); font-weight: 600; font-style: normal; font-size: 11px;">Tipo de mercancía</div>
+    <div class="fg"><label for="producto-nombre" data-template-id="label-producto" class="canva-text" style="color: rgb(0, 75, 179); font-weight: 500; font-style: normal; font-size: 12px;">Nombre del producto</label> <input type="text" id="producto-nombre" placeholder="Ej: Repuestos de cocina">
+    </div>
     <div class="fg"><label for="cat" data-template-id="label-cat" class="canva-text" style="color: rgb(0, 75, 179); font-weight: 500; font-style: normal; font-size: 12px;">Categoría</label> <select id="cat"> <option value="hogar">Artículos del Hogar</option> <option value="ferreteria">Carga General</option> <option value="cosmeticos">Cosméticos / Cuidado personal</option> <option value="maquinaria">Maquinaria Industrial</option> </select>
     </div>
     <div class="fg"><label for="spe" data-template-id="label-spe" class="canva-text" style="color: rgb(0, 75, 179); font-weight: 500; font-style: normal; font-size: 12px;">Condición especial</label> <select id="spe"> <option value="ninguna">Carga general — sin recargo adicional</option> <option value="liquida">Mercancía líquida</option> <option value="inflamable">Inflamable / Explosivo</option> <option value="imitacion">Marca de imitación (infracción)</option> <option value="sensible">Bienes sensibles (esmalte, perfume…)</option> </select>
@@ -139,7 +141,9 @@
    </div>
    <div class="card canva-card">
     <div class="section-title" data-template-id="section-destino" style="color: rgb(82, 102, 125); font-weight: 600; font-style: normal; font-size: 11px;">Destino final</div>
-    <div class="fg"><label for="dest" data-template-id="label-dest" class="canva-text" style="color: rgb(0, 75, 179); font-weight: 500; font-style: normal; font-size: 12px;">Estado de destino</label> <select id="dest"> <option value="130">Zulia, Táchira, Mérida</option> <option value="110">Trujillo, Barinas</option> <option value="80">Apure, Guárico</option> <option value="60">Portuguesa</option> <option value="20">Caracas, Aragua, Carabobo, Yaracuy, Lara</option> </select>
+    <div class="fg"><label for="entrega" data-template-id="label-entrega" class="canva-text" style="color: rgb(0, 75, 179); font-weight: 500; font-style: normal; font-size: 12px;">Forma de entrega</label> <select id="entrega" onchange="onEntregaChange()"> <option value="domicilio">Envío a domicilio</option> <option value="almacen">Retiro en almacén</option> </select>
+    </div>
+    <div class="fg" id="destino-wrap"><label for="dest" data-template-id="label-dest" class="canva-text" style="color: rgb(0, 75, 179); font-weight: 500; font-style: normal; font-size: 12px;">Estado de destino</label> <select id="dest"> <option value="130">Zulia, Táchira, Mérida</option> <option value="110">Trujillo, Barinas</option> <option value="80">Apure, Guárico</option> <option value="60">Portuguesa</option> <option value="20">Caracas, Aragua, Carabobo, Yaracuy, Lara</option> </select>
      <div class="hint" data-template-id="hint-dest" style="color: rgb(82, 102, 125); font-weight: 400; font-style: normal; font-size: 11px;">Tarifa terrestre en USD/CBM según zona</div>
     </div>
    </div><button class="btn-calc canva-button" data-template-id="btn-calc" onclick="calc()" style="background: rgb(0, 75, 179); color: rgb(255, 255, 255); font-weight: 600; font-style: normal; font-size: 15px;">Calcular presupuesto</button>
@@ -170,6 +174,11 @@ function onInput(){
   } else {badge.style.display='none';}
 }
 
+function onEntregaChange(){
+  const wrap=document.getElementById('destino-wrap');
+  wrap.style.display=document.getElementById('entrega').value==='almacen'?'none':'block';
+}
+
 function validate(){
   const v=parseFloat(document.getElementById('vol').value);
   const w=parseFloat(document.getElementById('wt').value);
@@ -196,9 +205,12 @@ function calc(){
   const wt=parseFloat(document.getElementById('wt').value);
   const cat=document.getElementById('cat').value;
   const spe=document.getElementById('spe').value;
+  const producto=(document.getElementById('producto-nombre').value||'').trim();
+  const entrega=document.getElementById('entrega').value;
+  const isPickup=entrega==='almacen';
   const lr=parseFloat(document.getElementById('dest').value);
   const destSel=document.getElementById('dest');
-  const destTxt=destSel.options[destSel.selectedIndex].text;
+  const destTxt=isPickup?'Retiro en almacén':destSel.options[destSel.selectedIndex].text;
 
   const density=wt/vol;
   const isMinVol=vol<0.125;
@@ -221,7 +233,9 @@ function calc(){
   }
 
   let landFinal;
-  if(isMinVol){
+  if(isPickup){
+    landFinal=0;
+  } else if(isMinVol){
     landFinal=20;
   } else {
     landFinal=vol*lr*mult;
@@ -259,7 +273,7 @@ function calc(){
   const speMap={ninguna:"Carga general",liquida:"Mercancía líquida",inflamable:"Inflamable / Explosivo",imitacion:"Marca de imitación",sensible:"Bienes sensibles"};
   const catTxt=catMap[cat]||cat;
   const speTxt=speMap[spe]||spe;
-  Q={vol,wt,density,destTxt,catTxt,speTxt,seaFinal,landFinal,extraTotal,extras,total,mult,multLbl,isMinVol};
+  Q={vol,wt,density,destTxt,catTxt,speTxt,producto,isPickup,seaFinal,landFinal,extraTotal,extras,total,mult,multLbl,isMinVol};
 
   const now=new Date();
   document.getElementById('ts-badge').textContent=now.toLocaleDateString('es-VE',{day:'2-digit',month:'short',year:'numeric'});
@@ -269,6 +283,12 @@ function calc(){
   const minTag = isMinVol ? `<span class="tag tag-danger">Mínimo fijo</span>` : '';
 
   let html='';
+  if(producto){
+    html+=`<div class="res-row">
+      <span class="res-label">Producto</span>
+      <span class="res-val" style="white-space:normal;text-align:right">${producto}</span>
+    </div>`;
+  }
   html+=`<div class="res-row">
     <span class="res-label">
       Flete marítimo LCL${multTagSea}${minTag}
@@ -276,13 +296,20 @@ function calc(){
     </span>
     <span class="res-val">$${seaFinal.toFixed(2)}</span>
   </div>`;
-  html+=`<div class="res-row">
-    <span class="res-label">
-      Flete terrestre · ${destTxt.split(',')[0]}…${multTagLand}${minTag}
-      ${!isMinVol&&mult>1?`<span class="res-label-sub">Base $${(vol*lr).toFixed(2)} × ${mult}</span>`:''}
-    </span>
-    <span class="res-val">$${landFinal.toFixed(2)}</span>
-  </div>`;
+  if(isPickup){
+    html+=`<div class="res-row">
+      <span class="res-label">Retiro en almacén<span class="tag tag-warn">Sin flete terrestre</span></span>
+      <span class="res-val">$0.00</span>
+    </div>`;
+  } else {
+    html+=`<div class="res-row">
+      <span class="res-label">
+        Flete terrestre · ${destTxt.split(',')[0]}…${multTagLand}${minTag}
+        ${!isMinVol&&mult>1?`<span class="res-label-sub">Base $${(vol*lr).toFixed(2)} × ${mult}</span>`:''}
+      </span>
+      <span class="res-val">$${landFinal.toFixed(2)}</span>
+    </div>`;
+  }
   extras.forEach(e=>{
     html+=`<div class="res-row">
       <span class="res-label">${e.n}</span>
@@ -293,19 +320,25 @@ function calc(){
   document.getElementById('breakdown').innerHTML=html;
 
   let alerts='';
+  if(isPickup){
+    alerts+=`<div class="alert-box alert-info">
+      <strong>📍 Presupuesto para retiro en almacén</strong>
+      El cliente retira la mercancía directamente en el almacén. No se cobra flete terrestre.
+    </div>`;
+  }
   if(isMinVol){
     alerts+=`<div class="alert-box alert-danger">
       <strong>⚠ Carga menor a 0.125 CBM — Confirmar con asesor</strong>
-      Los montos mostrados corresponden a tarifas mínimas fijas ($85 marítimo / $20 terrestre). 
-      ${mult>1?'Adicionalmente, esta carga presenta sobrepeso. ':''}Debido al volumen reducido${mult>1?' y la densidad elevada':''}, 
+      Los montos mostrados corresponden a tarifas mínimas fijas ($85 marítimo${isPickup?'':' / $20 terrestre'}).
+      ${mult>1?'Adicionalmente, esta carga presenta sobrepeso. ':''}Debido al volumen reducido${mult>1?' y la densidad elevada':''},
       es obligatorio confirmar recargos exactos, viabilidad operativa y condiciones especiales directamente con el asesor antes de procesar el despacho.
     </div>`;
   }
   if(mult>1&&!isMinVol){
     alerts+=`<div class="alert-box alert-weight">
       <strong>Evaluación de sobrepeso</strong>
-      Densidad registrada: <strong>${density.toFixed(0)} kg/CBM</strong> (límite estándar: 499 kg/CBM). 
-      Se aplica multiplicador <strong>${mult}×</strong> sobre flete marítimo y flete terrestre. 
+      Densidad registrada: <strong>${density.toFixed(0)} kg/CBM</strong> (límite estándar: 499 kg/CBM).
+      Se aplica multiplicador <strong>${mult}×</strong> sobre flete marítimo${isPickup?'':' y flete terrestre'}.
       El desglose muestra la base sin recargo para referencia.
     </div>`;
   }
@@ -355,6 +388,7 @@ function sendWA(){
   t += `${BULLET} Peso: *${Q.wt} kg*\n`;
   t += `${BULLET} Densidad: *${Q.density.toFixed(0)} kg/CBM*${Q.mult>1?' '+EM_WARN:'  '+EM_CHECK}\n`;
   t += `${BULLET} Mercancía: *${Q.catTxt}*\n`;
+  if(Q.producto) t += `${BULLET} Producto: *${Q.producto}*\n`;
   if(Q.speTxt && Q.speTxt !== 'Carga general') t += `${BULLET} Condición: *${Q.speTxt}*\n`;
   t += `\n`;
 
@@ -368,10 +402,14 @@ function sendWA(){
   if(Q.mult>1&&!Q.isMinVol) t+=` _(${Q.multLbl})_`;
   if(Q.isMinVol) t+=` _(mínimo fijo)_`;
   t += `\n`;
-  t += `${EM_TRUCK} Flete Terrestre:         *$${Q.landFinal.toFixed(2)}*`;
-  if(Q.mult>1&&!Q.isMinVol) t+=` _(${Q.multLbl})_`;
-  if(Q.isMinVol) t+=` _(mínimo fijo)_`;
-  t += `\n`;
+  if(Q.isPickup){
+    t += `${EM_PIN} Retiro en almacén:      *$0.00* _(sin flete terrestre)_\n`;
+  } else {
+    t += `${EM_TRUCK} Flete Terrestre:         *$${Q.landFinal.toFixed(2)}*`;
+    if(Q.mult>1&&!Q.isMinVol) t+=` _(${Q.multLbl})_`;
+    if(Q.isMinVol) t+=` _(mínimo fijo)_`;
+    t += `\n`;
+  }
 
   if(Q.extras.length>0){
     Q.extras.forEach(e=>{
@@ -383,10 +421,13 @@ function sendWA(){
   t += `${EM_CHECK} *TOTAL ESTIMADO: $${Q.total.toFixed(2)}*\n\n`;
 
   // Alertas al pie
+  if(Q.isPickup){
+    t += `${EM_PIN} *Presupuesto para retiro en almacén* — el cliente retira la mercancía directamente, sin flete terrestre.\n\n`;
+  }
   if(Q.isMinVol){
     t += `${EM_WARN} *ATENCIÓN:* Carga menor a 0.125 CBM${Q.mult>1?' con sobrepeso':''}. Requiere confirmación de tarifas y viabilidad con el asesor antes del despacho.\n\n`;
   } else if(Q.mult>1){
-    t += `${EM_WARN} *Nota sobrepeso:* Recargo ${Q.multLbl} aplicado en marítimo y terrestre.\n\n`;
+    t += `${EM_WARN} *Nota sobrepeso:* Recargo ${Q.multLbl} aplicado en marítimo${Q.isPickup?'':' y terrestre'}.\n\n`;
   }
 
   t += `_Cotización estimada sujeta a confirmación de espacio y condiciones finales._`;
