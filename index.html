@@ -96,8 +96,6 @@
 </style>
   <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js" type="text/javascript"></script>
-  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
-  <script src="/_sdk/resizing_sdk.js" type="text/javascript"></script>
  </head>
  <body data-template-id="__page-root" style="background: rgb(244, 247, 252);">
   <div class="wrap">
@@ -158,6 +156,12 @@
   </div>
   <script>
 let Q={};
+
+function escapeHTML(s){
+  const d=document.createElement('div');
+  d.textContent=s;
+  return d.innerHTML;
+}
 
 function onInput(){
   const v=parseFloat(document.getElementById('vol').value);
@@ -286,7 +290,7 @@ function calc(){
   if(producto){
     html+=`<div class="res-row">
       <span class="res-label">Producto</span>
-      <span class="res-val" style="white-space:normal;text-align:right">${producto}</span>
+      <span class="res-val" style="white-space:normal;text-align:right">${escapeHTML(producto)}</span>
     </div>`;
   }
   html+=`<div class="res-row">
@@ -432,7 +436,7 @@ function sendWA(){
 
   t += `_Cotización estimada sujeta a confirmación de espacio y condiciones finales._`;
 
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(t)}`,'_blank');
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(t)}`,'_blank','noopener,noreferrer');
 }
   </script>
 </body>
